@@ -48,13 +48,23 @@ Starting a new edit always saves the one in progress.
 
 A card grows to fit its description. A card without a description shrinks to just its title and date.
 
+### Icons
+
+Icons work like colors. A timeline has a list of icon presets, and each card uses one of them. Change a preset's icon or name, and every card using it changes too.
+
+- A new timeline starts with twelve presets (Battle, Crown, Death, Anchor and so on). Timelines from older versions get the same list, and cards that used one of the old glyphs (⚔ ♛ ☠ ☄ ⚓ ✦ ⚑ ☾ ✚ ★ ⌂ ❦) now show the matching Lucide icon.
+- Pick an icon from a card's **Icon** options, or add one with **+**, which opens the icon picker. Choosing an icon that isn't a preset yet adds it, and you can rename it in **Settings → Icons**.
+- **Settings → Icons** lists the presets: click an icon to change it, edit its name, delete it, add one or reset the list. Deleting a preset leaves its cards without an icon; undo brings it back.
+- **Settings → Timeline → Defaults** also saves the icon presets for new timelines.
+- Icons take the card's color. They come from Obsidian's own set, so an icon added by a newer Obsidian may show as a plain dot in an older one.
+
 ### Card options
 
 Click **⋯** on a card (or press **L**) to open its options:
 
 - **Color**, including **+** to make a new color preset from any color.
 - **Link to note…** or **Convert to note**. Convert to note turns the card's title and description into a new note.
-- **Icon**: a small glyph before the title.
+- **Icon**: a small mark before the title, chosen from the timeline's icon presets. **+** opens a picker with every Lucide icon Obsidian ships. A new choice is added to the presets. See [Icons](#icons).
 - **Tags**, separated by commas. Tags can be filtered.
 - **Make it a span**, or **Make it a single moment**.
 - **Approximate**: shows the date as "c. Year 49", with a soft haze along the line of ± a month to ± a century.
@@ -121,6 +131,7 @@ The filter button narrows the timeline by:
 
 - text,
 - color,
+- icon,
 - tag,
 - era,
 - side, or

@@ -38,4 +38,5 @@ timeline's file, and can be undone with **Ctrl/⌘ Z**. Each tab also has a comm
 | Timeline | The timeline's name, direction, range of years, what dragging snaps to, the "now" marker, how eras are shown, export, defaults for new timelines | [User guide](user-guide.md) |
 | Cards | Card width, spans as threads or blocks, tinting cards with their color, when a crowded year collapses into a group card | [User guide](user-guide.md#spans) |
 | Colors | The color presets cards and eras use | [User guide](user-guide.md#events) |
+| Icons | The icon presets cards use: Lucide icons, with names | [User guide](user-guide.md#icons) |
 | Notes | Note sync, which properties it writes and what they're called, creating cards from dated notes, removing the properties again | [Linked notes and note sync](notes.md) |

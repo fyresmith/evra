@@ -23,7 +23,7 @@ export interface EvraEvent {
 	file: string | null; // a linked note, as a link path without ".md"
 	os?: boolean; // unknown start
 	oe?: boolean; // ongoing
-	icon?: string;
+	icon?: string; // an icon preset id; a value that is no preset's id is shown as it is (older files)
 	tags?: string[];
 	circa?: number; // plus or minus this many days
 	life?: boolean; // a span that is someone's life
@@ -112,6 +112,12 @@ export interface ColorPreset {
 	hex: string | null; // null: a built-in that follows the theme
 }
 
+export interface IconPreset {
+	id: string;
+	name: string;
+	icon: string; // an Obsidian icon id such as "lucide-sword" (older or hand-written files may hold a glyph or emoji)
+}
+
 export type SyncKey = 'date' | 'year' | 'month' | 'day' | 'end' | 'era' | 'subera' | 'eras' | 'timeline';
 
 export interface SyncField {
@@ -153,6 +159,7 @@ export interface EvraDoc {
 	name: string;
 	cal: Calendar;
 	palette: ColorPreset[];
+	iconPalette?: IconPreset[];
 	opts: Opts;
 	range: [number, number]; // in years
 	orientation: Orientation;
@@ -174,6 +181,7 @@ export interface EvraDoc {
 export interface TimelineDefaults {
 	cal: Calendar;
 	palette: ColorPreset[];
+	iconPalette?: IconPreset[];
 	opts: Opts;
 	cardWidth: number;
 	orientation: Orientation;

@@ -1,11 +1,24 @@
 import { clamp, DEFAULT_FMT, makeEngine, str, uid } from './engine';
-import type { Calendar, ColorPreset, Era, EvraDoc, EvraEvent, Formats, LeapRule, Month, Opts, SecondCalendar, SyncField, SyncKey, SyncOpts, TimelineDefaults, Units } from './types';
+import type { Calendar, ColorPreset, Era, EvraDoc, EvraEvent, Formats, IconPreset, LeapRule, Month, Opts, SecondCalendar, SyncField, SyncKey, SyncOpts, TimelineDefaults, Units } from './types';
 
 /* Creating, upgrading and checking timeline documents. */
 
 // Color presets. The six built-ins follow the light or dark theme until you give them a hex of your own.
 export const defaultPalette = (): ColorPreset[] =>
 	[['1', 'Red'], ['2', 'Orange'], ['3', 'Yellow'], ['4', 'Green'], ['5', 'Cyan'], ['6', 'Purple']].map(([id, name]): ColorPreset => ({ id, name, hex: null }));
+
+// Icon presets, the same idea as colors. The twelve defaults replace the glyphs older versions offered. Each keeps its old glyph as
+// its id, so cards from older files that carry one of those glyphs are already using the preset, now drawn as a Lucide icon.
+export const defaultIconPalette = (): IconPreset[] =>
+	[['⚔', 'Battle', 'swords'], ['♛', 'Crown', 'crown'], ['☠', 'Death', 'skull'], ['☄', 'Celestial', 'orbit'], ['⚓', 'Anchor', 'anchor'], ['✦', 'Magic', 'astroid'],
+		['⚑', 'Flag', 'flag'], ['☾', 'Moon', 'moon'], ['✚', 'Cross', 'cross'], ['★', 'Star', 'star'], ['⌂', 'Settlement', 'house'], ['❦', 'Nature', 'leaf']]
+		.map(([id, name, icon]): IconPreset => ({ id, name, icon: 'lucide-' + icon }));
+
+/** An Obsidian icon id (like "lucide-sword") rather than a glyph or an emoji. */
+export const isIconId = (v: string): boolean => /^[a-z][a-z0-9-]+$/i.test(v);
+
+/** What a card's icon stands for: the preset's icon if it names a preset, otherwise the value itself. */
+export const iconValue = (palette: IconPreset[] | undefined, v: string | undefined): string => (v ? palette?.find((p) => p.id === v)?.icon ?? v : '');
 
 export const SYNC_FIELDS: [SyncKey, string, string, boolean][] = [
 	['date', 'Date', 'timeline-date', true], ['year', 'Year', 'timeline-year', true], ['month', 'Month', 'timeline-month', true],
@@ -147,6 +160,10 @@ export function normDoc(raw: unknown, fallbackName = 'Untitled'): EvraDoc {
 	const palette = (Array.isArray(d.palette) ? d.palette : []).filter((p) => isObj(p) && (typeof p.id === 'string' || typeof p.id === 'number') && p.id !== '')
 		.map((p): ColorPreset => ({ ...p, id: String(p.id), name: text(p.name, typeof p.name === 'number' ? String(p.name) : 'Untitled color'), hex: typeof p.hex === 'string' && HEX.test(p.hex) ? p.hex : null }));
 	d.palette = palette.length ? palette : defaultPalette();
+	const iconIds = new Set<string>();
+	const icons = (Array.isArray(d.iconPalette) ? d.iconPalette : []).filter((p) => isObj(p) && (typeof p.id === 'string' || typeof p.id === 'number') && p.id !== '' && typeof p.icon === 'string' && p.icon.trim() !== '')
+		.map((p): IconPreset => ({ ...p, id: String(p.id), name: text(p.name, 'Untitled icon'), icon: p.icon.trim() })).filter((p) => !iconIds.has(p.id) && !!iconIds.add(p.id));
+	d.iconPalette = icons.length ? icons : defaultIconPalette();
 	d.cal = normCal(d.cal);
 	const o = (isObj(d.opts) ? d.opts : {}) as Partial<Opts>;
 	const ds = defaultSync(), sy = (isObj(o.sync) ? o.sync : {}) as Partial<SyncOpts>;
@@ -187,7 +204,7 @@ export function normDoc(raw: unknown, fallbackName = 'Untitled'): EvraDoc {
 	d.events.forEach((e) => {
 		if ('end' in e && !(okDay(e.end) && e.end > e.t)) delete e.end; // a span that ends where it starts, or before, is a moment
 		for (const k of ['os', 'oe', 'life'] as const) if (k in e && typeof e[k] !== 'boolean') delete e[k];
-		if ('icon' in e && typeof e.icon !== 'string') delete e.icon;
+		if ('icon' in e && (typeof e.icon !== 'string' || !e.icon)) delete e.icon;
 		for (const k of ['tags', 'people'] as const) {
 			if (!(k in e)) continue;
 			if (Array.isArray(e[k])) e[k] = e[k].filter((x) => typeof x === 'string'); else delete e[k];
@@ -217,7 +234,7 @@ export function defaultCal(): Calendar {
 /** A new, empty timeline: ten years to start, using the saved defaults if there are any. */
 export function emptyDoc(name: string, defaults?: TimelineDefaults | null): EvraDoc {
 	const d = defaults ? (JSON.parse(JSON.stringify(defaults)) as TimelineDefaults) : null;
-	return normDoc({ name, cal: d ? d.cal : defaultCal(), palette: d ? d.palette : undefined, opts: d ? d.opts : undefined, range: [0, 10], orientation: d ? d.orientation : 'ttb', cardWidth: d ? d.cardWidth : 240, eras: [], events: [] }, name);
+	return normDoc({ name, cal: d ? d.cal : defaultCal(), palette: d ? d.palette : undefined, iconPalette: d ? d.iconPalette : undefined, opts: d ? d.opts : undefined, range: [0, 10], orientation: d ? d.orientation : 'ttb', cardWidth: d ? d.cardWidth : 240, eras: [], events: [] }, name);
 }
 
 /* ---------- presets ---------- */

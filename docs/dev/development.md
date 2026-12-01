@@ -30,6 +30,7 @@ npm run big-world      # generate Aerth, a large example world (~2,700 notes, 91
 | `src/sync.ts` | Note sync: which properties to write, and reading dates back from notes |
 | `src/text.ts` | Note excerpts and inline formatting on cards |
 | `src/embed.ts` | The `evra` code block |
+| `src/picker.ts` | The note picker and the icon picker (the Lucide icons Obsidian ships) |
 | `src/notes.ts` | Note text and cover images, cached for cards |
 | `src/settings.ts` | The plugin settings tab |
 | `src/commands.ts` | The timeline commands, shared by Obsidian's command palette and the timeline's own search |

@@ -2,10 +2,10 @@ import { TIMELINE_COMMANDS } from './commands';
 import { attr, closest, q1, qa, setHTML, svgEl, type SvgEl } from './dom';
 import { cap, clamp, DEFAULT_FMT, eraAbbr, esc, makeEngine, str, TOKENS, tpl, uid } from './engine';
 import type { TimelineHost } from './host';
-import { DEFAULT_UNITS, defaultPalette, normCal, normDoc, okDay, parseCalendarImport, PRESETS, SYNC_FIELDS } from './model';
+import { DEFAULT_UNITS, defaultIconPalette, defaultPalette, iconValue, isIconId, normCal, normDoc, okDay, parseCalendarImport, PRESETS, SYNC_FIELDS } from './model';
 import { dateFromProps, noteDateOf, readsAsDate, syncValue } from './sync';
 import { DESC_MAX, inline, noteExcerpt, plainOf } from './text';
-import type { Era, EvraDoc, EvraEvent, Orientation, SavedView, Side } from './types';
+import type { Era, EvraDoc, EvraEvent, IconPreset, Orientation, SavedView, Side } from './types';
 
 /* The timeline view: one axis of time, cards on either side, eras on the line.
    Everything is drawn from the document `S` each animation frame: an SVG layer for the line, eras,
@@ -77,7 +77,6 @@ const ICON = {
 	x: '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
 	arrow: (r: number) => `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M8 2v12M4 10l4 4 4-4"/></svg>`,
 };
-const ICONS = ['⚔', '♛', '☠', '☄', '⚓', '✦', '⚑', '☾', '✚', '★', '⌂', '❦'];
 const ORIENT: Record<Orientation, { rot: number; label: string }> = {
 	ttb: { rot: 0, label: 'Top to bottom' }, btt: { rot: 180, label: 'Bottom to top' }, ltr: { rot: -90, label: 'Left to right' }, rtl: { rot: 90, label: 'Right to left' },
 };
@@ -145,7 +144,7 @@ const MARKUP = `<div class="stage" data-r="stage" tabindex="0" role="application
 </div>
 <aside class="drawer sheet" data-r="sheet" hidden aria-label="Timeline settings">
 <header><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6"/><circle cx="10" cy="4.5" r="1.6"/><circle cx="6" cy="11.5" r="1.6"/></svg><span>Timeline settings</span><button class="ibtn" data-r="sheetClose" aria-label="Close settings">${ICON.x}</button></header>
-<nav class="tabs" data-r="sheetTabs" aria-label="Settings sections"><button data-tab="calendar">Calendar</button><button data-tab="formats">Formats</button><button data-tab="timeline">Timeline</button><button data-tab="cards">Cards</button><button data-tab="colors">Colors</button><button data-tab="notes">Notes</button></nav>
+<nav class="tabs" data-r="sheetTabs" aria-label="Settings sections"><button data-tab="calendar">Calendar</button><button data-tab="formats">Formats</button><button data-tab="timeline">Timeline</button><button data-tab="cards">Cards</button><button data-tab="colors">Colors</button><button data-tab="icons">Icons</button><button data-tab="notes">Notes</button></nav>
 <div class="sheet-body" data-r="sheetBody"></div>
 </aside>`;
 
@@ -189,6 +188,18 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 	const threadsOn = () => S.opts.spanStyle !== 'blocks';
 	const presetOf = (c: string | null) => c && S.palette.find((p) => p.id === c);
 	const col = (c: string | null) => { const p = presetOf(c); return p ? p.hex || `var(--evra-c${p.id})` : 'var(--evra-muted)'; };
+	// Icons: a card's icon is a preset id (or, in older files, the glyph itself). Obsidian's icons are drawn as inline SVG, read once each
+	const svgs = new Map<string, string | null>();
+	const iconSvg = (id: string) => { if (!svgs.has(id)) svgs.set(id, host.iconSvg(id)); return svgs.get(id) ?? ''; };
+	const iconHTML = (v: string | undefined) => { const val = iconValue(S.iconPalette, v), svg = isIconId(val) ? iconSvg(val) : ''; return svg || (val.startsWith('lucide-') ? '' : esc(val)); };
+	const markHTML = (ev: EvraEvent) => { const h = iconHTML(ev.icon); return h ? `<i class="sw ic">${h}</i>` : '<i class="sw"></i>'; };
+	const iconName = (icon: string) => cap(icon.replace(/^lucide-/, '').replace(/-/g, ' ')) || 'Custom icon';
+	/** The preset that has this icon, added when there is none. Call inside an undo step. */
+	const iconPresetFor = (icon: string): IconPreset => {
+		let p = S.iconPalette.find((x) => x.icon === icon);
+		if (!p) { p = { id: uid(), name: iconName(icon), icon }; S.iconPalette.push(p); }
+		return p;
+	};
 	const cssVar = (name: string) => win().getComputedStyle(root).getPropertyValue(name).trim();
 	// Any CSS color (including theme blends like color-mix) as #rrggbb: let the browser resolve it, paint a pixel, read it back
 	const hexCanvas = createEl('canvas');
@@ -963,7 +974,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			}
 			const sig = it.group
 				? [lod, it.year, calSig, ...it.members.map((m) => titleOf(m) + m.color)].join('|')
-				: [lod, ev.title, ev.text, ev.color, ev.file, ev.t, ev.end, ev.os, ev.oe, ev.icon, ev.circa, ev.life, (ev.tags || []).join(','), (ev.people || []).join(','),
+				: [lod, ev.title, ev.text, ev.color, ev.file, ev.t, ev.end, ev.os, ev.oe, iconValue(S.iconPalette, ev.icon), ev.circa, ev.life, (ev.tags || []).join(','), (ev.people || []).join(','),
 					ev.rel ? String(ev.rel.offset) + ev.rel.to : '', agesOf(ev).map((a) => a.name + a.age).join(','), calSig, ev.file ? host.noteStamp(ev.file) : ''].join('|');
 			if (sigs.get(el) !== sig && editing !== id) { setHTML(el, it.group ? groupHTML(it) : cardHTML(ev)); sigs.set(el, sig); }
 			el.className = 'evra-card' + dimClass(id) + (it.group ? ' group' : '') + (lod === 'compact' ? ' compact' : '') + (ev.color ? ' tint' : '') + (!it.group && ev.file && !host.noteExists(ev.file) ? ' missing' : '') + (isSel(id) ? ' sel' : '')
@@ -989,12 +1000,12 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 	}
 	function cardHTML(ev: EvraEvent, mode = lod, forEdit = false) {
 		const linked = !!ev.file, title = titleOf(ev), date = evDate(ev) + (sec().on && sec().onCards ? ` · ${secLabel(secYear(ev.t))}` : '');
-		if (mode === 'compact') return `${ev.icon ? `<i class="sw ic">${esc(ev.icon)}</i>` : '<i class="sw"></i>'}<span class="tt">${esc(title)}</span><span class="dt">${esc(date)}</span><button class="mb" data-act="menu" aria-label="Card options" tabindex="-1">${ICON.dots}</button>`; // the menu button shows once selected: touch has no hover to peek
+		if (mode === 'compact') return `${markHTML(ev)}<span class="tt">${esc(title)}</span><span class="dt">${esc(date)}</span><button class="mb" data-act="menu" aria-label="Card options" tabindex="-1">${ICON.dots}</button>`; // the menu button shows once selected: touch has no hover to peek
 		const icon = linked ? `<button class="ln" data-act="open" aria-label="Open note" tabindex="-1">${ICON.note}</button>` : '';
 		const body = linked ? inline(noteExcerpt(noteSrc(ev))) : inline(ev.text || '').replace(/\n/g, '<br>');
 		const ages = agesOf(ev);
 		const extra = (ev.rel ? `<div class="rl">↳ ${esc(relText(ev))}</div>` : '') + (ages.length ? `<div class="ag">${ages.map((a) => `<span style="--cc:${col(a.color)}">${esc(a.name)} · ${a.age}</span>`).join('')}</div>` : '');
-		const cover = coverOf(ev), mark = ev.icon ? `<i class="sw ic">${esc(ev.icon)}</i>` : '<i class="sw"></i>';
+		const cover = coverOf(ev), mark = markHTML(ev);
 		const tags = (ev.tags || []).length ? `<div class="tg">${ev.tags.map((t) => `<span>#${esc(t)}</span>`).join('')}</div>` : '';
 		return `${cover ? `<div class="cv" style="background-image:url('${esc(cover.replace(/'/g, '%27'))}')"></div>` : ''}<div class="ch">${mark}<span class="tt" data-f="title">${esc(title)}</span>${icon}<button class="mb" data-act="menu" aria-label="Card options" tabindex="-1">${ICON.dots}</button></div><div class="dt">${esc(date)}</div>${extra}${tags}${body || forEdit ? `<div class="bd" data-f="text">${body}</div>` : ''}`;
 	}
@@ -1209,7 +1220,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 		const evs = selIds().map(evById);
 		if (!evs.length) return;
 		const t0 = Math.min(...evs.map((e) => e.t));
-		clip = evs.map((e) => ({ ...(JSON.parse(JSON.stringify(e)) as EvraEvent), t: e.t - t0, end: e.end != null ? e.end - t0 : undefined }));
+		clip = evs.map((e) => ({ ...(JSON.parse(JSON.stringify(e)) as EvraEvent), icon: e.icon ? iconValue(S.iconPalette, e.icon) : undefined, t: e.t - t0, end: e.end != null ? e.end - t0 : undefined }));
 		copyText(evs.map((e) => `${e.end != null ? fmtRange(e) : fmt(e.t)}  ${titleOf(e)}`).join('\n'));
 		toast(evs.length === 1 ? 'Copied 1 card' : `Copied ${evs.length} cards`);
 	}
@@ -1225,6 +1236,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			const ev: EvraEvent = { ...(JSON.parse(JSON.stringify(c)) as EvraEvent), id: uid(), t: base + c.t };
 			if (c.end != null) ev.end = base + c.end; else delete ev.end;
 			delete ev.rel;
+			if (ev.icon) ev.icon = S.iconPalette.find((p) => p.icon === ev.icon)?.id ?? ev.icon; else delete ev.icon; // the clip holds the icon itself, which a preset here may stand for
 			if (ev.color && !S.palette.some((p) => p.id === ev.color)) ev.color = null; // from a timeline with other colors
 			fresh.add(ev.id); S.events.push(ev); ensureRange(ev); ids.push(ev.id);
 		});
@@ -1335,12 +1347,13 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 
 	/* ---------- filters ----------
 	   A view setting, not saved in the file: narrow the timeline to matching cards, either fading or hiding the rest. */
-	const FLT = { q: '', colors: new Set<string>(), tags: new Set<string>(), era: '', side: '', link: '', mode: 'dim' };
+	const FLT = { q: '', colors: new Set<string>(), icons: new Set<string>(), tags: new Set<string>(), era: '', side: '', link: '', mode: 'dim' };
 	type FltKey = 'side' | 'link' | 'mode';
-	const filterOn = () => !!(FLT.q || FLT.colors.size || FLT.tags.size || FLT.era || FLT.side || FLT.link);
+	const filterOn = () => !!(FLT.q || FLT.colors.size || FLT.icons.size || FLT.tags.size || FLT.era || FLT.side || FLT.link);
 	function matches(ev: EvraEvent) {
 		if (FLT.q) { const q = FLT.q.toLowerCase(); if (![ev.file ? titleOf(ev) : '', ev.title, plainOf(descOf(ev)), ...(ev.tags || [])].some((x) => x && String(x).toLowerCase().includes(q))) return false; }
 		if (FLT.colors.size && !FLT.colors.has(ev.color || 'none')) return false;
+		if (FLT.icons.size && !FLT.icons.has(ev.icon || 'none')) return false;
 		if (FLT.tags.size && !(ev.tags || []).some((t) => FLT.tags.has(t))) return false;
 		if (FLT.era) { const e = eraById(FLT.era); if (e && ((ev.end != null ? ev.end : ev.t) < e.start || ev.t >= e.end)) return false; }
 		if (FLT.side && ev.side !== FLT.side) return false;
@@ -1355,6 +1368,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 		openPop(at, `<div class="evra-menu filt"><div class="fh"><strong>Filter</strong>${filterOn() ? '<button class="tbtn" data-m="clear">Clear</button>' : ''}</div>
 			<input type="text" data-k="fq" placeholder="Text in titles, descriptions or tags" value="${esc(FLT.q)}" aria-label="Filter text">
 			<div class="dl">Colors</div><div class="fchips">${[{ id: 'none', name: 'No color' }, ...S.palette].map((p) => `<button data-fc="${p.id}" class="fchip ${FLT.colors.has(p.id) ? 'on' : ''}" style="--cc:${p.id === 'none' ? 'var(--evra-muted)' : col(p.id)}"><i></i>${esc(p.name)}</button>`).join('')}</div>
+			<div class="dl">Icons</div><div class="fchips ficons">${[{ id: 'none', name: 'No icon' }, ...S.iconPalette].map((p) => `<button data-fi="${esc(p.id)}" class="fchip ${FLT.icons.has(p.id) ? 'on' : ''}">${p.id === 'none' ? '<i></i>' : `<span class="fi">${iconHTML(p.id)}</span>`}${esc(p.name)}</button>`).join('')}</div>
 			${tags.length ? `<div class="dl">Tags</div><div class="fchips">${tags.map((t) => `<button data-ft="${esc(t)}" class="fchip ${FLT.tags.has(t) ? 'on' : ''}">#${esc(t)}</button>`).join('')}</div>` : ''}
 			<div class="dl">Era</div><select data-k="fera" aria-label="Era"><option value="">Any era</option>${S.eras.map((e) => `<option value="${e.id}" ${FLT.era === e.id ? 'selected' : ''}>${'  '.repeat(eraDepths()[e.id] - 1)}${esc(e.name)}</option>`).join('')}</select>
 			<div class="dl">Side</div>${segH('side', [['', 'Both'], ['a', sideNames[0]], ['b', sideNames[1]]])}
@@ -1365,6 +1379,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			q.focus();
 			q.oninput = () => { FLT.q = q.value.trim(); again(); };
 			qa(p, '[data-fc]').forEach((b) => (b.onclick = () => { const k = b.dataset.fc; if (FLT.colors.has(k)) FLT.colors.delete(k); else FLT.colors.add(k); b.toggleClass('on', FLT.colors.has(k)); again(); }));
+			qa(p, '[data-fi]').forEach((b) => (b.onclick = () => { const k = b.dataset.fi; if (FLT.icons.has(k)) FLT.icons.delete(k); else FLT.icons.add(k); b.toggleClass('on', FLT.icons.has(k)); again(); }));
 			qa(p, '[data-ft]').forEach((b) => (b.onclick = () => { const k = b.dataset.ft; if (FLT.tags.has(k)) FLT.tags.delete(k); else FLT.tags.add(k); b.toggleClass('on', FLT.tags.has(k)); again(); }));
 			const fe = q1<HTMLSelectElement>(p, '[data-k=fera]');
 			fe.onchange = () => { FLT.era = fe.value; again(); };
@@ -1373,14 +1388,14 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			if (c) c.onclick = () => { clearFilter(); openFilter(at); };
 		});
 	}
-	function clearFilter() { Object.assign(FLT, { q: '', era: '', side: '', link: '' }); FLT.colors.clear(); FLT.tags.clear(); invalidate(); renderFilterPill(); }
+	function clearFilter() { Object.assign(FLT, { q: '', era: '', side: '', link: '' }); FLT.colors.clear(); FLT.icons.clear(); FLT.tags.clear(); invalidate(); renderFilterPill(); }
 	let pillKey = '', bundleKey = '';
 	function renderFilterPill() {
 		const el = $('fpill');
 		el.hidden = !filterOn();
 		if (el.hidden) return;
 		// rebuilt only when the filter or the timeline changes: rebuilding every frame cost time and swallowed clicks mid-animation
-		const key = [contentEpoch, FLT.q, FLT.era, FLT.side, FLT.link, FLT.mode, [...FLT.colors].join(), [...FLT.tags].join()].join('|');
+		const key = [contentEpoch, FLT.q, FLT.era, FLT.side, FLT.link, FLT.mode, [...FLT.colors].join(), [...FLT.icons].join(), [...FLT.tags].join()].join('|');
 		if (key === pillKey) return;
 		pillKey = key;
 		const n = S.events.filter(matches).length;
@@ -1977,7 +1992,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			<section><h4>Eras</h4><label class="chk"><input type="checkbox" data-k="oBands" ${o.bands ? 'checked' : ''}> Shade eras behind the timeline</label><label class="chk"><input type="checkbox" data-k="oSub" ${o.subLabels ? 'checked' : ''}> Show sub-era names</label></section>
 			<section><h4>Export</h4><div class="rowx"><button class="btn" data-exp="table">Copy as a Markdown table</button><button class="btn" data-exp="outline">Copy as an outline by era</button><button class="btn" data-exp="file">Copy the timeline file</button><button class="btn" data-exp="embed">Copy an embed for this view</button></div>
 			<div class="rowx"><button class="btn" data-exp="tableNote">Save the table as a note</button><button class="btn" data-exp="outlineNote">Save the outline as a note</button></div><p class="note">Notes are saved next to this timeline.</p></section>
-			<section><h4>Defaults</h4><div class="rowx"><button class="btn" data-k="tDef">Use these settings for new timelines</button></div><p class="note">Saves this calendar, its formats, colors and card options as the starting point for every new timeline. You can clear them in the plugin’s settings.</p></section>
+			<section><h4>Defaults</h4><div class="rowx"><button class="btn" data-k="tDef">Use these settings for new timelines</button></div><p class="note">Saves this calendar, its formats, colors, icons and card options as the starting point for every new timeline. You can clear them in the plugin’s settings.</p></section>
 			<section><h4>Start over</h4><div class="rowx"><button class="btn" data-k="tNew">New empty timeline</button><button class="btn" data-k="tSample">Open the sample</button></div><p class="note">Both open a new timeline file; this one stays as it is.</p></section>`;
 		} else if (sheetTab === 'colors') {
 			const uses = (id: string) => { const e = S.events.filter((x) => x.color === id).length, r = S.eras.filter((x) => x.color === id).length; return [e && `${e} card${e === 1 ? '' : 's'}`, r && `${r} era${r === 1 ? '' : 's'}`].filter(Boolean).join(' · ') || 'Unused'; };
@@ -1988,6 +2003,13 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			<input type="text" data-ph="${p.id}" value="${esc(hexOf(p))}" maxlength="7" spellcheck="false" aria-label="Hex code for ${esc(p.name)}">
 			<button class="ibtn" data-pdel="${p.id}" title="Delete preset" aria-label="Delete ${esc(p.name)}" ${S.palette.length === 1 ? 'disabled' : ''}>${X_BTN}</button></div>`).join('')}</div>
 			<div class="rowx"><button class="btn" data-k="palAdd">Add a color</button><button class="btn" data-k="palReset">Reset to the defaults</button></div></section>`;
+		} else if (sheetTab === 'icons') {
+			const uses = (id: string) => { const n = S.events.filter((x) => x.icon === id).length; return n ? `${n} card${n === 1 ? '' : 's'}` : 'Unused'; };
+			h = `<section><h4>Icon presets</h4><p class="note">Cards use these presets. Change a preset and everything using it changes with it. Use any Lucide icon.</p>
+			<div class="pal-list">${S.iconPalette.map((p) => `<div class="palrow irow"><button class="pchip ipick" data-ipick="${esc(p.id)}" title="Change icon" aria-label="Change icon for ${esc(p.name)}">${iconHTML(p.id) || '–'}</button>
+			<div class="pmeta"><input type="text" data-iname="${esc(p.id)}" value="${esc(p.name)}" aria-label="Preset name"><small>${uses(p.id)}</small></div>
+			<button class="ibtn" data-idel="${esc(p.id)}" title="Delete preset" aria-label="Delete ${esc(p.name)}" ${S.iconPalette.length === 1 ? 'disabled' : ''}>${X_BTN}</button></div>`).join('')}</div>
+			<div class="rowx"><button class="btn" data-k="icoAdd">Add an icon</button><button class="btn" data-k="icoReset">Reset to the defaults</button></div></section>`;
 		} else if (sheetTab === 'notes') {
 			const sy = o.sync, sample = S.events.find((e) => e.id === sel && e.file) || [...S.events].sort((a, b) => a.t - b.t).find((e) => e.file);
 			const shown = sample ? SYNC_FIELDS.filter(([k]) => sy.fields[k].on && sy.fields[k].key.trim()).map(([k]) => { const v = syncValue(k, sample, S, E); return v == null || (Array.isArray(v) && !v.length) ? '' : `${sy.fields[k].key.trim()}: ${Array.isArray(v) ? `[${v.join(', ')}]` : String(v)}`; }).filter(Boolean).join('\n') : '';
@@ -2175,7 +2197,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 		const osb = k<HTMLInputElement>('oSub'); if (osb) osb.onchange = () => step(() => { S.opts.subLabels = osb.checked; });
 		const td = k('tDef');
 		if (td) td.onclick = () => {
-			host.saveDefaults(JSON.parse(JSON.stringify({ cal: S.cal, palette: S.palette, opts: { ...S.opts, sync: { ...S.opts.sync, written: [], notes: [] } }, cardWidth: S.cardWidth, orientation: S.orientation })) as import('./types').TimelineDefaults)
+			host.saveDefaults(JSON.parse(JSON.stringify({ cal: S.cal, palette: S.palette, iconPalette: S.iconPalette, opts: { ...S.opts, sync: { ...S.opts.sync, written: [], notes: [] } }, cardWidth: S.cardWidth, orientation: S.orientation })) as import('./types').TimelineDefaults)
 				.then(() => toast('New timelines will start with these settings.'), () => toast('Couldn’t save the defaults.'));
 		};
 		qq('[data-exp]').forEach((b) => (b.onclick = () => {
@@ -2235,6 +2257,30 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			step(() => { S.palette = defaultPalette(); S.events.forEach((x) => { if (x.color && !keepIds.has(x.color)) x.color = null; }); S.eras.forEach((x) => { if (x.color && !keepIds.has(x.color)) x.color = null; }); });
 			renderSheet(); toast('Colors reset. Undo to go back.', true);
 		};
+		// icons
+		qq('[data-ipick]').forEach((b) => (b.onclick = () => {
+			const id = b.dataset.ipick;
+			host.pickIcon((icon) => { step(() => { const p = S.iconPalette.find((x) => x.id === id); if (p) p.icon = icon; }); renderSheet(); });
+		}));
+		qq<HTMLInputElement>('[data-iname]').forEach((el) => (el.onchange = () => { const p = S.iconPalette.find((x) => x.id === el.dataset.iname); step(() => { p.name = el.value.trim() || 'Untitled icon'; }); renderSheet(); }));
+		qq('[data-idel]').forEach((b) => (b.onclick = () => {
+			const id = b.dataset.idel, p = S.iconPalette.find((x) => x.id === id), n = S.events.filter((x) => x.icon === id).length;
+			step(() => { S.iconPalette = S.iconPalette.filter((x) => x.id !== id); S.events.forEach((x) => { if (x.icon === id) delete x.icon; }); });
+			toast(`Deleted “${p.name}”${n ? `; ${n} card${n === 1 ? '' : 's'} now have no icon` : ''}.`, true); renderSheet();
+		}));
+		const ia = k('icoAdd');
+		if (ia) ia.onclick = () => host.pickIcon((icon) => {
+			step(() => { iconPresetFor(icon); });
+			renderSheet();
+			const ns = qq<HTMLInputElement>('[data-iname]');
+			if (ns.length) { ns[ns.length - 1].focus(); ns[ns.length - 1].select(); }
+		});
+		const ir = k('icoReset');
+		if (ir) ir.onclick = () => {
+			const keep = new Set(defaultIconPalette().map((p) => p.id)), gone = new Set(S.iconPalette.map((p) => p.id).filter((id) => !keep.has(id)));
+			step(() => { S.iconPalette = defaultIconPalette(); S.events.forEach((x) => { if (x.icon && gone.has(x.icon)) delete x.icon; }); });
+			renderSheet(); toast('Icons reset. Undo to go back.', true);
+		};
 		// notes
 		const syOn = k<HTMLInputElement>('syOn');
 		if (syOn) syOn.onchange = () => { step(() => { S.opts.sync.on = syOn.checked; }); renderSheet(); if (syOn.checked) toast('Linked notes now carry timeline properties.'); };
@@ -2284,7 +2330,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 		'duplicate': () => duplicateSel(),
 		'undo': () => undo(), 'redo': () => redoF(),
 		'settings-calendar': () => openSheet('calendar'), 'settings-formats': () => openSheet('formats'), 'settings-timeline': () => openSheet('timeline'),
-		'settings-cards': () => openSheet('cards'), 'settings-colors': () => openSheet('colors'), 'settings-notes': () => openSheet('notes'),
+		'settings-cards': () => openSheet('cards'), 'settings-colors': () => openSheet('colors'), 'settings-icons': () => openSheet('icons'), 'settings-notes': () => openSheet('notes'),
 		'save-view': () => openViews({ x: G.W - 340, y: 80 }),
 		'filter': () => openFilter({ x: G.W - 360, y: 80 }),
 		'copy-table': () => copyOut(exportMarkdownTable(), 'the Markdown table'),
@@ -2581,7 +2627,7 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 		openPop(at, `<div class="evra-menu" data-selmenu>${swatchRow(ev.color)}
 			${ev.file ? '' : '<button data-m="edit">Edit <kbd>↵</kbd></button>'}
 			${ev.file ? '<button data-m="open">Open note</button><button data-m="unlink">Unlink note</button>' : '<button data-m="convert">Convert to note</button><button data-m="link">Link to note…</button>'}
-			<div class="dl">Icon</div><div class="icons">${ICONS.map((g) => `<button data-icon="${g}" class="${ev.icon === g ? 'on' : ''}" aria-label="Icon ${g}">${g}</button>`).join('')}<button data-icon="" class="${ev.icon ? '' : 'on'}" aria-label="No icon">–</button></div>
+			<div class="dl">Icon</div><div class="icons" role="group" aria-label="Icon">${S.iconPalette.map((g) => `<button data-icon="${esc(g.id)}" class="${ev.icon === g.id ? 'on' : ''}" title="${esc(g.name)}" aria-label="${esc(g.name)}">${iconHTML(g.id) || '–'}</button>`).join('')}${ev.icon && !S.iconPalette.some((g) => g.id === ev.icon) ? `<button data-icon="${esc(ev.icon)}" class="on" aria-label="Current icon">${iconHTML(ev.icon)}</button>` : ''}<button data-icon="" class="${ev.icon ? '' : 'on'}" aria-label="No icon">–</button><button data-newicon title="New icon preset…" aria-label="New icon preset…">+</button></div>
 			<div class="dl">Tags</div><input type="text" data-k="ctags" value="${esc((ev.tags || []).join(', '))}" placeholder="war, salt, river" aria-label="Tags">
 			<hr>
 			<button data-m="span">${span ? 'Make it a single moment' : 'Make it a span'}</button>
@@ -2595,6 +2641,10 @@ export function mountTimeline(root: HTMLElement, host: TimelineHost, initial: Ev
 			const act = (fn: () => void) => () => { const before = snapshot(); fn(); commit(before); };
 			bindSwatches(p, (id) => { ev.color = id; }, true);
 			qa(p, '[data-icon]').forEach((b) => (b.onclick = () => { const bf = snapshot(); if (b.dataset.icon) ev.icon = b.dataset.icon; else delete ev.icon; commit(bf); qa(p, '[data-icon]').forEach((x) => x.toggleClass('on', x === b)); }));
+			q1(p, '[data-newicon]').onclick = () => {
+				closePop();
+				host.pickIcon((icon) => { const bf = snapshot(), n = S.iconPalette.length; ev.icon = iconPresetFor(icon).id; commit(bf); if (S.iconPalette.length > n) toast('Added an icon preset. Rename it in Settings → Icons.'); });
+			};
 			const tg = q1<HTMLInputElement>(p, '[data-k=ctags]');
 			const saveTags = () => { const bf = snapshot(), list = [...new Set(tg.value.split(',').map((x) => x.trim().replace(/^#/, '').replace(/\s+/g, '-')).filter(Boolean))]; if (list.length) ev.tags = list; else delete ev.tags; commit(bf); };
 			tg.onchange = saveTags;

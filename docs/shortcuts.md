@@ -73,7 +73,7 @@ Every command below is available in Obsidian's command palette. None have defaul
 - **Select all cards**
 - **Duplicate the selection**
 - **Undo**, **Redo**
-- **Settings: calendar**, **Settings: formats**, **Settings: timeline**, **Settings: cards**, **Settings: colors**, **Settings: notes**
+- **Settings: calendar**, **Settings: formats**, **Settings: timeline**, **Settings: cards**, **Settings: colors**, **Settings: icons**, **Settings: notes**
 - **Save this view…**
 - **Filter…**
 - **Copy as a Markdown table**
