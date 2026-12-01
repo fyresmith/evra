@@ -1,5 +1,5 @@
 import { makeEngine } from '../src/engine';
-import { checkFormat, defaultCal, normCal, normDoc, sampleDoc, UnsupportedFile } from '../src/model';
+import { checkFormat, defaultCal, defaultIconPalette, emptyDoc, iconValue, isIconId, mergeDocs, normCal, normDoc, sampleDoc, UnsupportedFile } from '../src/model';
 import type { EvraDoc } from '../src/types';
 import { done, eq, ok } from './harness';
 
@@ -188,4 +188,31 @@ ok(sample.events.length === 18 && sample.eras.length === 10 && sample.range.join
 	ok(threw, 'checkFormat alone refuses too');
 }
 
+// icon presets
+{
+	const old = normDoc({ name: 'Old', events: [{ id: 'a', t: 1, icon: '⚔' }, { id: 'b', t: 2, icon: '🐉' }, { id: 'c', t: 3, icon: '' }, { id: 'd', t: 4, icon: 5 }] });
+	eq(old.iconPalette.map((p) => p.id).join(''), defaultIconPalette().map((p) => p.id).join(''), 'a file without icon presets gets the default list');
+	eq(old.events[0].icon, '⚔', 'a glyph from an older file is kept');
+	eq(iconValue(old.iconPalette, old.events[0].icon), 'lucide-swords', 'an old glyph resolves to its Lucide icon through the default preset');
+	eq(defaultIconPalette().map((p) => `${p.id} ${p.name} ${p.icon}`).join(', '), '⚔ Battle lucide-swords, ♛ Crown lucide-crown, ☠ Death lucide-skull, ☄ Celestial lucide-orbit, ⚓ Anchor lucide-anchor, ✦ Magic lucide-astroid, ⚑ Flag lucide-flag, ☾ Moon lucide-moon, ✚ Cross lucide-cross, ★ Star lucide-star, ⌂ Settlement lucide-house, ❦ Nature lucide-leaf', 'the default presets');
+	eq(new Set(defaultIconPalette().map((p) => p.id)).size, 12, 'default ids are unique');
+	ok(defaultIconPalette().every((p) => isIconId(p.icon) && !isIconId(p.id)), 'every default preset is a Lucide icon under its old glyph');
+	eq(old.events[1].icon, '🐉', 'a glyph that is no preset stays as it is');
+	eq(iconValue(old.iconPalette, old.events[1].icon), '🐉', 'a loose glyph resolves to itself');
+	ok(!('icon' in old.events[2]) && !('icon' in old.events[3]), 'empty and non-text icons are removed');
+	eq(iconValue(old.iconPalette, undefined), '', 'no icon resolves to nothing');
+	const mine = normDoc({ name: 'Mine', iconPalette: [{ id: 'k1', name: 'Sword', icon: 'lucide-sword' }, { id: 'k1', name: 'Again', icon: 'x' }, { id: 7, icon: ' 🐉 ' }, { id: '', icon: 'a' }, { id: 'k2', icon: '' }, 'nope', null], events: [{ id: 'a', t: 1, icon: 'k1' }] });
+	eq(mine.iconPalette.map((p) => `${p.id}:${p.name}:${p.icon}`).join('|'), 'k1:Sword:lucide-sword|7:Untitled icon:🐉', 'presets are cleaned: duplicates, empty ids and empty icons dropped');
+	eq(iconValue(mine.iconPalette, 'k1'), 'lucide-sword', 'a preset id resolves to its icon');
+	eq(normDoc({ name: 'E', iconPalette: [] }).iconPalette.length, defaultIconPalette().length, 'an empty list falls back to the defaults');
+	eq(normDoc({ name: 'E', iconPalette: 'x' }).iconPalette.length, defaultIconPalette().length, 'a list of the wrong type falls back to the defaults');
+	ok(isIconId('lucide-sword') && !isIconId('⚔') && !isIconId('🐉') && !isIconId('x'), 'isIconId tells Obsidian icon ids from glyphs');
+	idem({ name: 'Mine', iconPalette: mine.iconPalette, events: mine.events }, 'icon presets');
+	const fresh = emptyDoc('New', { cal: defaultCal(), palette: [], opts: undefined, cardWidth: 240, orientation: 'ttb', iconPalette: [{ id: 'z', name: 'Z', icon: 'lucide-skull' }] });
+	eq(fresh.iconPalette.map((p) => p.id).join(), 'z', 'new timelines start with the saved icon presets');
+	eq(emptyDoc('New', { cal: defaultCal(), palette: [], opts: undefined, cardWidth: 240, orientation: 'ttb' }).iconPalette.length, defaultIconPalette().length, 'saved defaults from before icon presets leave the default list');
+	const base = normDoc({ name: 'M', events: [] }), a = clone(base), b = clone(base);
+	a.iconPalette.push({ id: 'ours', name: 'Ours', icon: 'lucide-sword' }); b.iconPalette.push({ id: 'theirs', name: 'Theirs', icon: 'lucide-skull' });
+	eq((mergeDocs(base, a, b) as EvraDoc).iconPalette.filter((p) => p.id === 'ours' || p.id === 'theirs').length, 2, 'icon presets added on both sides merge');
+}
 done('normalize');

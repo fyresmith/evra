@@ -2225,3 +2225,86 @@
 	white-space: normal;
 	max-width: 118px;
 }
+
+/* Icons: the card's mark, the card menu and the Icons tab */
+.evra-root.evra-view .evra-card .sw.ic svg {
+	width: 13px;
+	height: 13px;
+	display: block;
+}
+.evra-root.evra-view .icons button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.evra-root.evra-view .icons button svg {
+	width: 14px;
+	height: 14px;
+}
+.evra-root.evra-view .icons button[data-newicon] {
+	border-style: dashed;
+	color: var(--evra-muted);
+}
+.evra-root.evra-view .palrow.irow {
+	grid-template-columns: 34px minmax(0, 1fr) 28px;
+}
+.evra-root.evra-view .pchip.ipick {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--evra-bg);
+	color: var(--evra-ink);
+	font-size: 16px;
+	padding: 0;
+}
+.evra-root.evra-view .pchip.ipick svg {
+	width: 18px;
+	height: 18px;
+}
+
+/* The icon picker is an Obsidian modal, outside the timeline */
+.evra-icon-picker {
+	width: min(520px, 94vw);
+}
+.evra-icon-picker .evra-ip-search {
+	width: 100%;
+	margin-bottom: 10px;
+}
+.evra-icon-picker .evra-ip-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+	gap: 4px;
+	max-height: 50vh;
+	overflow-y: auto;
+}
+.evra-icon-picker .evra-ip-grid button {
+	height: 38px;
+	padding: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 18px;
+	box-shadow: none;
+}
+.evra-icon-picker .evra-ip-grid button svg {
+	width: 18px;
+	height: 18px;
+}
+.evra-icon-picker .evra-ip-empty,
+.evra-icon-picker .evra-ip-more {
+	grid-column: 1 / -1;
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	margin-top: 8px;
+}
+.evra-root.evra-view .fchip .fi {
+	display: inline-flex;
+	color: var(--evra-muted);
+}
+.evra-root.evra-view .fchip.on .fi {
+	color: var(--evra-ink);
+}
+.evra-root.evra-view .fchip .fi svg {
+	width: 13px;
+	height: 13px;
+}

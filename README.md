@@ -186,7 +186,7 @@ Press **Ctrl/⌘ K** and type:
 
 ### Filters, tags and card options
 
-The filter narrows the timeline by text, color, tag, era, side, or whether a card links to a note. Everything else either fades or hides. A card's **⋯** menu gives you:
+The filter narrows the timeline by text, color, icon, tag, era, side, or whether a card links to a note. Everything else either fades or hides. A card's **⋯** menu gives you:
 - colors, icons and tags;
 - approximate dates ("c. Year 49");
 - pinning to another card ("3 years after the comet"), so it moves when that card moves;
@@ -198,7 +198,7 @@ The filter narrows the timeline by text, color, tag, era, side, or whether a car
 <td width="50%"><img src="docs/media/filter.png" alt="Filtering by the war tag, fading everything else"></td>
 <td width="50%"><img src="docs/media/card-menu.png" alt="A card's options menu"></td>
 </tr>
-<tr><td align="center"><sub>Filter by tag, color, era, side or linked notes</sub></td><td align="center"><sub>Card options</sub></td></tr>
+<tr><td align="center"><sub>Filter by tag, color, icon, era, side or linked notes</sub></td><td align="center"><sub>Card options</sub></td></tr>
 </table>
 
 ### Colors that stay consistent
@@ -206,6 +206,10 @@ The filter narrows the timeline by text, color, tag, era, side, or whether a car
 Cards and eras use color presets. Change a preset, and everything that uses it changes too. The six built-in colors follow your Obsidian theme until you give them a color of your own.
 
 <p align="center"><img src="docs/media/colors.gif" alt="Changing the red preset to blue recolors every red card and era" width="900"></p>
+
+### Icons that stay consistent
+
+Icons work the same way: a list of presets you can edit in the timeline settings or from a card. Pick any Lucide icon, and change a preset to update every card that uses it.
 
 ### Any direction
 

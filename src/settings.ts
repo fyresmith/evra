@@ -29,7 +29,7 @@ export class EvraSettingTab extends PluginSettingTab {
 	private startingDesc(): string {
 		const d = this.plugin.settings.defaults;
 		return d
-			? `New timelines start with a saved calendar of ${d.cal.months.length} months, ${d.palette.length} colors and your card options. To change them, open a timeline, then Timeline settings → Timeline → Defaults.`
+			? `New timelines start with a saved calendar of ${d.cal.months.length} months, ${d.palette.length} colors, ${(d.iconPalette || []).length || 'the default'} icon presets and your card options. To change them, open a timeline, then Timeline settings → Timeline → Defaults.`
 			: 'New timelines start with a 12-month calendar. To use another, set it up in a timeline, then choose Timeline settings → Timeline → “Use these settings for new timelines”.';
 	}
 

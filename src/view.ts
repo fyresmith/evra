@@ -1,11 +1,11 @@
-import { Keymap, Notice, Scope, TextFileView, TFile, type WorkspaceLeaf, type ViewStateResult } from 'obsidian';
+import { Keymap, Notice, Scope, setIcon, TextFileView, TFile, type WorkspaceLeaf, type ViewStateResult } from 'obsidian';
 import { makeEngine } from './engine';
 import type { TimelineHost } from './host';
 import { emptyDoc, mergeDocs, normDoc, UnsupportedFile } from './model';
 import { applyProps, desiredProps, liveFields, needsWrite } from './sync';
 import { mountTimeline, type Timeline, type ViewState } from './timeline';
 import type EvraPlugin from './main';
-import { NotePicker } from './picker';
+import { IconPicker, NotePicker } from './picker';
 import type { EvraDoc, EvraEvent, TimelineDefaults } from './types';
 
 export const VIEW_TYPE = 'evra';
@@ -304,6 +304,8 @@ export class EvraView extends TextFileView {
 				const f = await plugin.createNoteFile(plugin.settings.noteFolder.trim() || this.folder(), title, text);
 				return f ? this.linkFor(f) : null;
 			},
+			iconSvg: (id) => { const d = createDiv(); setIcon(d, id); return d.firstElementChild?.tagName.toLowerCase() === 'svg' ? d.innerHTML : null; },
+			pickIcon: (onPick) => new IconPicker(app, onPick).open(),
 			pickNote: (onPick) => new NotePicker(app, (f) => onPick(this.linkFor(f))).open(),
 			searchNotes: (q, limit) => {
 				const out: { link: string; title: string }[] = [];

@@ -17,6 +17,7 @@ Year numbers in `range` and in `from` and `to` in embeds are the calendar's inte
 	"name": "Chronicle of Veld",
 	"cal": { … },              // the calendar, below
 	"palette": [ … ],          // color presets, below
+	"iconPalette": [ … ],      // optional: icon presets, below
 	"opts": { … },             // display options, below
 	"range": [0, 80],          // first and last year of the line
 	"orientation": "ttb",      // "ttb" | "btt" | "ltr" | "rtl"
@@ -48,7 +49,7 @@ Year numbers in `range` and in `from` and `to` in embeds are the calendar's inte
 	"file": "Fall of the River Keep",  // optional: a linked note (link text without ".md"), or null
 	"os": true,                // optional: unknown start
 	"oe": true,                // optional: ongoing
-	"icon": "⚔",               // optional
+	"icon": "⚔",               // optional: an icon preset id (see Icon presets); a value that is no preset's id is shown as it is
 	"tags": ["war", "keep"],   // optional
 	"circa": 360,              // optional: ± this many days
 	"life": true,              // optional: a span that is someone's life
@@ -102,6 +103,14 @@ A leap rule adds `days` to month `month` in year *y* when *y* − `off` is a mul
 ```
 
 `hex: null` marks a built-in color that follows the Obsidian theme. The built-ins have ids `"1"` to `"6"`: red, orange, yellow, green, cyan and purple. Cards and eras refer to presets by id, so changing a preset recolors everything that uses it.
+
+## Icon presets
+
+```jsonc
+[ { "id": "⚔", "name": "Battle", "icon": "lucide-swords" }, { "id": "k3p", "name": "Sword", "icon": "lucide-sword" } ]
+```
+
+`icon` is an Obsidian icon id (`lucide-…`); a glyph or emoji written by hand is drawn as text. Cards refer to presets by id in their `icon`, so changing a preset changes every card that uses it. A file without `iconPalette`, or with an empty one, gets the default list of twelve Lucide icons. Each keeps the glyph older versions offered as its id, so a card with `"icon": "⚔"` already points at its preset (Battle, `lucide-swords`). An `icon` that matches no preset id is drawn as it is.
 
 ## Options
 

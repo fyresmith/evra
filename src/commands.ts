@@ -30,6 +30,7 @@ export const TIMELINE_COMMANDS: CommandInfo[] = [
 	{ id: 'settings-timeline', name: 'Settings: timeline', key: '' },
 	{ id: 'settings-cards', name: 'Settings: cards', key: '' },
 	{ id: 'settings-colors', name: 'Settings: colors', key: '' },
+	{ id: 'settings-icons', name: 'Settings: icons', key: '' },
 	{ id: 'settings-notes', name: 'Settings: notes', key: '' },
 	{ id: 'save-view', name: 'Save this view…', key: 'B' },
 	{ id: 'filter', name: 'Filter…', key: '' },

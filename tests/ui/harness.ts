@@ -23,7 +23,7 @@ const host: TimelineHost = {
 	searchNotes: (q) => Object.keys(notes).filter((n) => n.toLowerCase().includes(q)).map((n) => ({ link: n, title: n })),
 	candidateNotes: (ex) => Object.keys(notes).filter((n) => !ex.has(n)).map((n) => ({ link: n, title: n, props: fm(notes[n]) })),
 	linksFromDrop: () => [], sameNote: (a, b) => a === b, syncNotes: () => {}, stripSyncedProps: async () => 0,
-	saveDefaults: async () => {}, newTimeline: () => {}, sampleTimeline: () => {}, saveAsNote: async () => {},
+	iconSvg: () => null, pickIcon: () => {}, saveDefaults: async () => {}, newTimeline: () => {}, sampleTimeline: () => {}, saveAsNote: async () => {},
 };
 const root = document.querySelector('.view-content') as HTMLElement;
 const W = (window as unknown as { AERTH?: { doc: ReturnType<typeof sampleDoc>; notes: Record<string, string> } }).AERTH;

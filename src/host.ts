@@ -36,6 +36,11 @@ export interface TimelineHost {
 	syncNotes(doc: EvraDoc): void;
 	stripSyncedProps(doc: EvraDoc): Promise<number>;
 
+	/** The icon as inline SVG, or null when there is no icon with that id. */
+	iconSvg(id: string): string | null;
+	/** Choose a Lucide icon (an Obsidian icon id). */
+	pickIcon(onPick: (icon: string) => void): void;
+
 	saveDefaults(d: TimelineDefaults): Promise<void>;
 	newTimeline(): void;
 	sampleTimeline(): void;
