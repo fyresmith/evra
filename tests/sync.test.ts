@@ -79,5 +79,7 @@ const long = '---\ncover: x\n---\n# Title\n' + 'word '.repeat(80) + '\n```evra\n
 const ex = noteExcerpt(long);
 ok(ex.endsWith('…') && plainOf(ex).length <= 257 && !ex.includes('cover') && !ex.includes('era:'), 'excerpts skip properties, headings and code, and trail off on a word');
 eq(plainOf(noteExcerpt('See [[Queen Isolde|the queen]] and **salt**.')), 'See the queen and salt.', 'links and bold read as plain text');
+eq(noteExcerpt('![cover](img.png)\n![[map.png]]\nThe ![alt](a.png) city ![[b.png]] stood.\n- ![x](y.png)\nEnd.'), 'The city stood. End.', 'excerpts skip images and embeds');
+eq(noteExcerpt('> a quote\n>\n> more\nFirst.\n> [!note] Callout\n> callout body\n| a | b |\n|---|---|\n| 1 | 2 |\n  | indented | row |\nLast.'), 'First. Last.', 'excerpts skip quotes, callouts and tables');
 
 done('sync');

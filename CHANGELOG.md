@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A linked card's description now also skips the note's quotes, callouts, tables and images, as it already did for headings and code. Text around an image or embed in the middle of a line is kept.
+
 ## 1.0.8
 
 - The manual has an index and new pages: installation, getting started, settings, known limitations and troubleshooting. The roadmap has its own page, and the development notes and file format moved to docs/dev.

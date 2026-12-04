@@ -5,7 +5,7 @@
 A card can link to a note. A linked card:
 
 - takes the note's name as its title;
-- shows the start of the note as its description. Headings, properties and code blocks are skipped, and the text trails off after 256 characters, on a whole word.
+- shows the start of the note as its description. Headings, properties, code blocks, quotes, callouts, tables and images are skipped, and the text trails off after 256 characters, on a whole word.
 - shows a **cover image**, if the note has one. The cover comes from the note's `cover` property, which can be a link like `"[[Heron.png]]"`, a vault path or a web address. Otherwise the cover is the first image the note embeds.
 - has an open-note button. Hover it for Obsidian's page preview, or click it to open the note.
 
