@@ -15,8 +15,9 @@ export function noteExcerpt(src: string): string {
 	let inFence = false;
 	const raw = noteBody(src).split(/\r?\n/).filter((l) => {
 		if (/^\s*(```|~~~)/.test(l)) { inFence = !inFence; return false; }
-		return !inFence && l.trim() && !l.startsWith('#') && !/^\s*!\[\[/.test(l) && !/^\s*%%/.test(l);
-	}).map((l) => l.replace(/^\s*[-*+] (\[.\] )?/, '').replace(/^>\s?/, '')).join(' ');
+		return !inFence && !l.startsWith('#') && !/^\s*(%%|>|\|)/.test(l); // quotes and callouts start with >, table rows with |
+	}).map((l) => l.replace(/^\s*[-*+] (\[.\] )?/, '').replace(/!\[\[[^\]\n]*\]\]\s*|!\[[^\]\n]*\]\([^)\n]*\)\s*/g, '').trim()) // images and embeds, anywhere in a line
+		.filter(Boolean).join(' ');
 	let out = '', n = 0;
 	for (const part of raw.split(/(\[\[[^\]]+\]\]|\*\*[^*]+\*\*)/)) {
 		if (!part) continue;
